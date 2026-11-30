@@ -613,34 +613,34 @@
     </main>
   </div>
 
-  <div id="adminPanel">
-    <h3>&#128274; Admin Key Configuration</h3>
-    <p style="font-size:0.8rem; color:#b0c4ce;">Enter API key once after unlocking admin panel. Saved locally in this browser.</p>
-    <input type="password" id="customApiKeyInput" placeholder="Enter API Key..." />
+  <div id="adminPanel" dir="rtl">
+    <h3 style="text-align:right;">&#128274; بيڪ اينڊ سرور ڪي سيٽنگ</h3>
+    <p style="font-size:0.82rem; color:#b0c4ce; text-align:right; line-height:1.55;">پاسورڊ کولڻ کان پوءِ بيڪ اينڊ سرور ڪي داخل ڪريو، جيڪا هن برائوزر ۾ محفوظ رهندي.</p>
+    <input type="password" id="customApiKeyInput" placeholder="بيڪ اينڊ سرور ڪي داخل ڪريو..." style="text-align:right;" />
     <div class="admin-actions">
-      <button class="btn btn-stop" id="removeAdminKeyBtn" type="button">Remove Key</button>
-      <button class="btn btn-clear" id="closeAdminBtn" type="button">Lock &amp; Hide</button>
-      <button class="btn btn-voice" id="saveAdminKeyBtn" type="button">Save Key</button>
+      <button class="btn btn-stop" id="removeAdminKeyBtn" type="button">سرور ڪي هٽايو</button>
+      <button class="btn btn-clear" id="closeAdminBtn" type="button">بند ڪريو</button>
+      <button class="btn btn-voice" id="saveAdminKeyBtn" type="button">سرور ڪي محفوظ ڪريو</button>
     </div>
   </div>
 
   <div id="mobileAdminTrigger" title="Admin Menu" style="position:fixed; bottom:10px; right:10px; width:28px; height:28px; border-radius:999px; background:rgba(245,185,53,0.12); border:1px solid rgba(245,185,53,0.28); color:rgba(255,213,107,0.55); font-size:0.78rem; font-weight:800; display:flex; align-items:center; justify-content:center; cursor:pointer; user-select:none; z-index:9990;">&#9881;</div>
 
-  <div id="mobileAdminMenu" style="display:none; position:fixed; bottom:46px; right:10px; background:#0c222d; border:2px solid var(--gold); border-radius:10px; padding:12px; width:210px; z-index:9998; box-shadow:0 10px 28px rgba(0,0,0,0.85);">
+  <div id="mobileAdminMenu" dir="rtl" style="display:none; position:fixed; bottom:46px; right:10px; background:#0c222d; border:2px solid var(--gold); border-radius:10px; padding:12px; width:220px; z-index:9998; box-shadow:0 10px 28px rgba(0,0,0,0.85);">
     <div style="display:flex; flex-direction:column; gap:7px;">
-      <button class="btn btn-voice" id="mobileConfigureKeyBtn" type="button" style="width:100%;">Add Server</button>
-      <button class="btn btn-stop" id="mobileRemoveKeyBtn" type="button" style="width:100%;">Remove Server</button>
-      <button class="btn btn-clear" id="mobileCloseMenuBtn" type="button" style="width:100%;">Close</button>
+      <button class="btn btn-voice" id="mobileConfigureKeyBtn" type="button" style="width:100%;">سرور شامل ڪريو</button>
+      <button class="btn btn-stop" id="mobileRemoveKeyBtn" type="button" style="width:100%;">سرور هٽايو</button>
+      <button class="btn btn-clear" id="mobileCloseMenuBtn" type="button" style="width:100%;">بند ڪريو</button>
     </div>
   </div>
 
-  <div id="adminPasswordModal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); background:#0c222d; border:2px solid var(--gold); border-radius:12px; padding:20px; width:90%; max-width:360px; z-index:10000; box-shadow:0 10px 35px rgba(0,0,0,0.88);">
-    <h3 style="color:var(--gold); margin-bottom:10px; font-size:1rem;">&#128272; Enter Admin Password</h3>
-    <p style="font-size:0.8rem; color:#b0c4ce;">Password is hidden with asterisks for security.</p>
-    <input type="password" id="adminPasswordInput" placeholder="••••••••••••" autocomplete="off" style="width:100%; padding:9px; margin:8px 0 12px; border-radius:6px; border:1px solid #3c7b96; background:#06151c; color:#fff;" />
+  <div id="adminPasswordModal" dir="rtl" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); background:#0c222d; border:2px solid var(--gold); border-radius:12px; padding:20px; width:90%; max-width:360px; z-index:10000; box-shadow:0 10px 35px rgba(0,0,0,0.88);">
+    <h3 style="color:var(--gold); margin-bottom:10px; font-size:1rem; text-align:right;">&#128272; بيڪ اينڊ سرور پاسورڊ داخل ڪريو</h3>
+    <p style="font-size:0.82rem; color:#b0c4ce; text-align:right; line-height:1.5;">حفاظت لاءِ پاسورڊ تارن (••••) سان لڪايل آهي.</p>
+    <input type="password" id="adminPasswordInput" placeholder="••••••••••••" autocomplete="off" style="width:100%; padding:9px; margin:8px 0 12px; border-radius:6px; border:1px solid #3c7b96; background:#06151c; color:#fff; text-align:left;" />
     <div class="admin-actions">
-      <button class="btn btn-clear" id="cancelAdminPwdBtn" type="button">Cancel</button>
-      <button class="btn btn-voice" id="submitAdminPwdBtn" type="button">Unlock</button>
+      <button class="btn btn-clear" id="cancelAdminPwdBtn" type="button">منسوخ</button>
+      <button class="btn btn-voice" id="submitAdminPwdBtn" type="button">کوليو</button>
     </div>
   </div>
 
@@ -764,7 +764,7 @@
 
             const apiKey = getSavedApiKey();
             if (!apiKey) {
-              detailBox.textContent = 'API key configure nahi hai.';
+              detailBox.textContent = 'هن ڊوائيس تي بيڪ اينڊ سرور انسٽال ناهي، مهرباني ڪري پنهنجي ڊوائيس تي سمارٽ اي آئي سنڌي استعمال ڪرڻ لاءِ مناسب لاگ ان ڪيز سان گڏ بيڪ اينڊ سرور انسٽال ڪريو.';
               detailBox.style.display = 'block';
               isOpen = true;
               detailBtn.textContent = 'تفصيلي جواب لڪايو';
@@ -928,7 +928,7 @@
 
       const apiKey = getSavedApiKey();
       if (!apiKey) {
-        appendMessage('سمارٽ اي آئي سنڌي key abhi configure nahi hai. Meherbani farma kar Team Lead Teacher Sir Masood Ahmed Abbasi ya school team (Huzaifa Magsi, Abdullah, Mohammad Ismail) se rabta karein.', 'ai');
+        appendMessage('هن ڊوائيس تي بيڪ اينڊ سرور انسٽال ناهي، مهرباني ڪري پنهنجي ڊوائيس تي سمارٽ اي آئي سنڌي استعمال ڪرڻ لاءِ مناسب لاگ ان ڪيز سان گڏ بيڪ اينڊ سرور انسٽال ڪريو.', 'ai');
         return;
       }
 
@@ -1293,7 +1293,7 @@
         document.getElementById('customApiKeyInput').value = '';
         adminPasswordModal.style.display = 'none';
         document.getElementById('adminPanel').style.display = 'none';
-        alert('Browser se API key remove ho gayi hai.');
+        alert('هن برائوزر مان بيڪ اينڊ سرور ڪي هٽائي وئي آهي.');
       } else {
         document.getElementById('customApiKeyInput').value = localStorage.getItem('gbhss_custom_key') || '';
         adminPasswordModal.style.display = 'none';
@@ -1308,7 +1308,7 @@
         executeAuthorizedAdminAction();
       } else {
         adminPasswordInput.value = '';
-        alert('Galat password.');
+        alert('غلط پاسورڊ.');
       }
     }
 
@@ -1353,7 +1353,7 @@
       localStorage.removeItem('gbhss_custom_key');
       document.getElementById('customApiKeyInput').value = '';
       document.getElementById('adminPanel').style.display = 'none';
-      alert('Browser se API key remove ho gayi hai.');
+      alert('هن برائوزر مان بيڪ اينڊ سرور ڪي هٽائي وئي آهي.');
     });
 
     document.getElementById('saveAdminKeyBtn').addEventListener('click', () => {
@@ -1364,7 +1364,7 @@
         localStorage.removeItem('gbhss_custom_key');
       }
       document.getElementById('adminPanel').style.display = 'none';
-      alert('Admin key save ho gayi hai.');
+      alert('بيڪ اينڊ سرور ڪي محفوظ ٿي وئي آهي.');
     });
 
     document.getElementById('closeAdminBtn').addEventListener('click', () => {
