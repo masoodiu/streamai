@@ -921,6 +921,92 @@
       };
     }
 
+    // Streaming response: show Sindhi text as soon as the server sends each part.
+    async function callDirectEngineStream(apiKey, payload, onText) {
+      const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+      let lastError = null;
+
+      for (const modelName of models) {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 90000);
+          let response;
+          try {
+            response = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' },
+                body: JSON.stringify(payload),
+                signal: controller.signal
+              }
+            );
+          } finally {
+            clearTimeout(timeoutId);
+          }
+
+          if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            const status = response.status;
+            lastError = errorData?.error?.message || `Request failed (${status})`;
+            if (status === 404 || status === 400 || status === 405) continue;
+            if (status === 429) throw new Error('سروس تي هن وقت درخواستن جو دٻاءُ آهي، مهرباني ڪري ٿوري دير کان پوءِ ٻيهر ڪوشش ڪريو.');
+            if (status === 401 || status === 403) throw new Error('سمارٽ اي آئي سنڌي هن وقت پنهنجي سروس سان رابطو نٿي ڪري سگهي. مهرباني ڪري ٽيم ليڊ سر مسعود احمد عباسي سان رابطو ڪريو.');
+            throw new Error(lastError);
+          }
+
+          if (!response.body) throw new Error('Streaming is not supported by this browser.');
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+          let fullText = '';
+
+          const consumeEvent = (eventText) => {
+            const dataLines = eventText.split(/\r?\n/)
+              .filter(line => line.startsWith('data:'))
+              .map(line => line.slice(5).trim());
+            if (!dataLines.length) return;
+            const raw = dataLines.join('\n');
+            if (!raw || raw === '[DONE]') return;
+            try {
+              const item = JSON.parse(raw);
+              const parts = item?.candidates?.[0]?.content?.parts || [];
+              const piece = parts.map(part => part?.text || '').join('');
+              if (piece) {
+                fullText += piece;
+                onText(fullText);
+              }
+            } catch (_) {
+              // Ignore incomplete or non-JSON SSE event fragments.
+            }
+          };
+
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const events = buffer.split(/\r?\n\r?\n/);
+            buffer = events.pop() || '';
+            for (const eventText of events) consumeEvent(eventText);
+          }
+          buffer += decoder.decode();
+          if (buffer.trim()) consumeEvent(buffer);
+
+          if (fullText.trim()) return { ok: true, replyText: fullText.trim() };
+          lastError = 'The streaming response was empty.';
+        } catch (error) {
+          lastError = error?.message || 'Network interruption';
+          if (String(lastError).includes('درخواستن') || String(lastError).includes('رابطو نٿي')) {
+            return { ok: false, error: lastError };
+          }
+        }
+      }
+
+      // Compatibility fallback for a browser/network that cannot complete SSE.
+      const fallback = await callDirectEngine(apiKey, payload);
+      return fallback.ok ? fallback : { ok: false, error: fallback.error || lastError };
+    }
+
     async function sendMessage() {
       if (isSending) return;
       const text = userInput.value.trim();
@@ -935,15 +1021,42 @@
       appendMessage(text, 'user');
       userInput.value = '';
       setProcessingState(true, '● سمارٽ اي آئي سنڌي جواب تيار ڪري رهيو آهي...');
-
       conversationHistory.push({ role: 'user', parts: [{ text }] });
 
+      // Temporary live message; it is replaced by the final formatted message.
+      const liveMessage = document.createElement('div');
+      liveMessage.className = 'msg ai';
+      liveMessage.innerHTML = sindhiTopiSvg + '<span class="sender">سمارٽ اي آئي سنڌي</span>';
+      const liveText = document.createElement('span');
+      liveMessage.appendChild(liveText);
+      chatBox.appendChild(liveMessage);
+      chatBox.scrollTop = chatBox.scrollHeight;
+      let firstVoicePromise = null;
+      let firstVoiceText = '';
+
       try {
-        // Single fast API call directly generating the 3-line pure Sindhi answer
-        const result = await callDirectEngine(apiKey, {
+        const result = await callDirectEngineStream(apiKey, {
           contents: conversationHistory.slice(-10),
           systemInstruction,
           generationConfig: { temperature: 0.25 }
+        }, partialText => {
+          // textContent prevents streamed model text from being interpreted as HTML.
+          liveText.textContent = partialText;
+          chatBox.scrollTop = chatBox.scrollHeight;
+          statusText.textContent = '● جواب اچي رهيو آهي...';
+
+          // Prepare the first Sindhi voice segment while the remaining text streams.
+          if (!firstVoicePromise) {
+            const firstBreak = partialText.indexOf('\n');
+            if (firstBreak > 0) {
+              firstVoiceText = partialText.slice(0, firstBreak).trim();
+              if (firstVoiceText) {
+                const gender = document.querySelector('input[name="voiceGender"]:checked').value;
+                const voiceName = gender === 'female' ? 'Aoede' : 'Charon';
+                firstVoicePromise = requestSpeechChunk(apiKey, firstVoiceText, voiceName).catch(() => null);
+              }
+            }
+          }
         });
 
         if (result.ok && result.replyText) {
@@ -953,19 +1066,23 @@
 
           conversationHistory.push({ role: 'model', parts: [{ text: finalReply }] });
           lastAiText = finalReply;
+          liveMessage.remove();
           appendMessage(finalReply, 'ai', text);
           setProcessingState(false, '● System Ready');
-          speakReply(finalReply);
+          // Keep cloud TTS as the voice source; it does not rely on Windows Sindhi voices.
+          const finalFirstSegment = splitSpeechText(finalReply)[0] || '';
+          speakReply(finalReply, firstVoiceText === finalFirstSegment ? firstVoicePromise : null);
         } else {
           conversationHistory.pop();
-          const errText = sanitizeAssistantText(result.error || 'سمارٽ اي آئي سنڌي abhi jawab tayaar nahi kar saka. Meherbani farma kar Sir Masood Ahmed Abbasi aur school team se rabta karein.');
-          appendMessage(errText, 'ai');
+          liveMessage.remove();
+          appendMessage(sanitizeAssistantText(result.error || 'معاف ڪجو، هن وقت جواب دستياب ناهي. مهرباني ڪري ٻيهر ڪوشش ڪريو.'), 'ai');
           setProcessingState(false, '● System Ready');
         }
       } catch (err) {
         conversationHistory.pop();
+        liveMessage.remove();
         setProcessingState(false, '● System Ready');
-        appendMessage('We are experiencing a temporary interruption. Please check the internet connection and try again. If the issue continues, contact Team Lead Teacher Sir Masood Ahmed Abbasi and his team (Huzaifa Magsi, Abdullah, and Mohammad Ismail).', 'ai');
+        appendMessage('عارضي طور رابطو متاثر ٿيو آهي. مهرباني ڪري انٽرنيٽ ڪنيڪشن چيڪ ڪري ٻيهر ڪوشش ڪريو. مسئلو برقرار رهي ته ٽيم ليڊ سر مسعود احمد عباسي سان رابطو ڪريو.', 'ai');
       }
     }
 
@@ -1073,7 +1190,7 @@
         } catch (_) {
           // Retry once after short pause
         }
-        if (attempt === 0) await wait(700);
+        if (attempt === 0) await wait(250);
       }
       throw new Error('Speech segment unavailable');
     }
@@ -1136,7 +1253,7 @@
       });
     }
 
-    async function speakReply(textToSpeak) {
+    async function speakReply(textToSpeak, prefetchedFirstAudio = null) {
       stopVoice();
       if (!textToSpeak) return;
 
@@ -1162,7 +1279,8 @@
             let audioUrl = null;
             if (i === 0) {
               statusText.textContent = `● Preparing Sindhi Voice 1/${segments.length}...`;
-              audioUrl = await requestSpeechChunk(apiKey, segment, voiceName);
+              audioUrl = prefetchedFirstAudio ? await prefetchedFirstAudio : null;
+              if (!audioUrl) audioUrl = await requestSpeechChunk(apiKey, segment, voiceName);
               if (runId !== voiceRunId) {
                 URL.revokeObjectURL(audioUrl);
                 return;
